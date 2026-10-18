@@ -1,0 +1,55 @@
+{
+  "version": "1.0.0",
+  "topic": "广州城市漫游",
+  "introduction": "同一份 JSON 数据，被客户端渲染、服务端渲染和静态站点生成三个实现共同使用。",
+  "places": [
+    {
+      "id": "canton-tower",
+      "number": "01",
+      "icon": "◈",
+      "name": "广州塔",
+      "district": "海珠区",
+      "category": "城市地标",
+      "description": "以城市天际线为背景，观察现代建筑与珠江景观。",
+      "duration": "约 1.5 小时",
+      "highlight": "江景 · 观景",
+      "tone": "blue"
+    },
+    {
+      "id": "shamian",
+      "number": "02",
+      "icon": "✳",
+      "name": "沙面岛",
+      "district": "荔湾区",
+      "category": "人文街区",
+      "description": "在林荫小道与历史建筑之间感受城市的慢节奏。",
+      "duration": "约 2 小时",
+      "highlight": "漫步 · 建筑",
+      "tone": "peach"
+    },
+    {
+      "id": "dongshankou",
+      "number": "03",
+      "icon": "✦",
+      "name": "东山口",
+      "district": "越秀区",
+      "category": "创意街区",
+      "description": "老洋房、独立书店与设计小店形成鲜明的街区气质。",
+      "duration": "约 2 小时",
+      "highlight": "咖啡 · 街拍",
+      "tone": "purple"
+    },
+    {
+      "id": "yongqingfang",
+      "number": "04",
+      "icon": "⌘",
+      "name": "永庆坊",
+      "district": "荔湾区",
+      "category": "岭南文化",
+      "description": "传统骑楼与现代展陈相互融合的西关文化体验。",
+      "duration": "约 1.5 小时",
+      "highlight": "非遗 · 文化",
+      "tone": "green"
+    }
+  ]
+}
