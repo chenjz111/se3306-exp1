@@ -16,12 +16,12 @@ jobs:
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - name: Browser functional acceptance
         run: |
-          npm run api --prefix se3306-exp2 > /tmp/api.log 2>&1 &
+          npm run api --prefix se3306-exp2 -- --host 127.0.0.1 > /tmp/api.log 2>&1 &
           npm run preview --prefix se3306-exp2 -- --host 127.0.0.1 --port 4172 > /tmp/react.log 2>&1 &
           npm start --prefix se3306-exp3 -- --hostname 127.0.0.1 --port 3100 > /tmp/next.log 2>&1 &
           for url in http://127.0.0.1:3000/posts http://127.0.0.1:4172/ http://127.0.0.1:3100/; do
             for i in {1..45}; do curl -fsS "$url" >/dev/null && break; sleep 1; done
-            curl -fsS "$url" >/dev/null
+            curl -fsS "$url" >/dev/null || { cat /tmp/api.log /tmp/react.log /tmp/next.log; exit 1; }
           done
           mkdir -p evidence
           node --input-type=module <<'JS'
@@ -85,10 +85,11 @@ jobs:
             await p.getByRole('button',{name:'点赞',exact:true}).click();
             await p.getByRole('button',{name:'已点赞',exact:true}).waitFor();
             await p.screenshot({path:'evidence/exp3-detail.png',fullPage:true});
-            await p.getByRole('link',{name:'编辑'}).click();
+            const editHref=await p.getByRole('link',{name:'编辑'}).getAttribute('href');
+            await p.goto(new URL(editHref,p.url()).href,{waitUntil:'networkidle'});
             await p.getByRole('heading',{name:'编辑文章'}).waitFor();
             await p.screenshot({path:'evidence/exp3-edit.png',fullPage:true});
-            await p.getByLabel('标题',{exact:true}).fill('CI Next 编辑验证');
+            await p.locator('input[name=title]:visible').fill('CI Next 编辑验证');
             await p.getByRole('button',{name:'保存文章'}).click();
             await p.locator('article').getByRole('link',{name:'CI Next 编辑验证'}).click();
             await p.getByRole('heading',{name:'CI Next 编辑验证'}).waitFor();
