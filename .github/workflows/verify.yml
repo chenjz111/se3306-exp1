@@ -1,0 +1,64 @@
+name: Validate lab 6
+on: [push, workflow_dispatch]
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --prefix debug-fixed && npm run build --prefix debug-fixed
+      - run: npm install --prefix federation-demo && REMOTE_URL=http://127.0.0.1:8081/remoteEntry.js npm run build --prefix federation-demo
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Validate API, Vue and remote module
+        run: |
+          npm run api --prefix debug-fixed > /tmp/api.log 2>&1 &
+          npm run preview --prefix debug-fixed -- --host 127.0.0.1 --port 4176 > /tmp/vue.log 2>&1 &
+          python3 -m http.server 8081 --bind 127.0.0.1 --directory federation-demo/dist/remote > /tmp/remote.log 2>&1 &
+          python3 -m http.server 8082 --bind 127.0.0.1 --directory federation-demo/dist/host > /tmp/host.log 2>&1 &
+          for port in 4176 8081 8082; do
+            for i in {1..30}; do curl -fsS "http://127.0.0.1:$port/" >/dev/null && break; sleep 1; done
+          done
+          mkdir -p evidence
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';import assert from 'node:assert/strict';
+          const base='http://127.0.0.1:8787';
+          assert.equal((await fetch(base+'/api/user/42')).status,401);
+          assert.equal((await fetch(base+'/api/user/42',{headers:{Authorization:'Bearer demo-token-abc'}})).status,200);
+          const b=await chromium.launch();const p=await b.newPage({viewport:{width:1200,height:900}});
+          try{
+            await p.goto('http://127.0.0.1:4176/user/42');
+            await p.getByRole('button',{name:'登录并返回'}).waitFor();
+            assert.match(p.url(),/login\?redirect=/);
+            await p.getByRole('button',{name:'登录并返回'}).click();
+            await p.getByText('姓名：李雷').waitFor();
+            await p.getByRole('button',{name:'编辑（权限展示）'}).waitFor();
+            await p.screenshot({path:'evidence/profile.png'});
+            await p.getByRole('button',{name:'看粉丝列表'}).click();
+            await p.getByText('粉丝列表（5000 人）').waitFor();
+            const virtualCount=await p.locator('.row').count();
+            assert.ok(virtualCount>0&&virtualCount<=16);
+            await p.screenshot({path:'evidence/virtual.png'});
+            await p.getByLabel('开启虚拟滚动').uncheck();
+            assert.equal(await p.locator('.row').count(),5000);
+            await p.screenshot({path:'evidence/full-list.png'});
+            console.log('EXP6 DOM count: 5000 -> '+virtualCount);
+            await p.getByRole('button',{name:'退出（清空 token）'}).click();
+            await p.getByRole('button',{name:'登录并返回'}).waitFor();
+            await p.goto('http://127.0.0.1:8082/');
+            await p.getByRole('button',{name:'加载远程模块'}).click();
+            await p.getByText('远程模块加载成功').waitFor();
+            await p.getByRole('button',{name:'学习记录 0'}).click();
+            await p.getByRole('button',{name:'学习记录 1'}).waitFor();
+            await p.screenshot({path:'evidence/federation.png'});
+            await p.getByRole('button',{name:'卸载'}).click();
+            assert.equal(await p.getByText('远程学习计数器').count(),0);
+            console.log('EXP6 PASS auth, virtual list, module federation remote loading, interaction, unmount');
+          }finally{await b.close()}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab6-browser-evidence
+          path: evidence/

@@ -1,7 +1,0 @@
-services:
-  - type: web
-    name: se3306-exp1-ssr
-    runtime: node
-    buildCommand: npm install --prefix lab1-ssr
-    startCommand: node lab1-ssr/server.js
-    healthCheckPath: /health

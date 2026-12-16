@@ -1,0 +1,15 @@
+{
+  "name": "se3306-exp6-federation",
+  "private": true,
+  "scripts": {
+    "build": "webpack --config webpack.remote.cjs --mode production && webpack --config webpack.host.cjs --mode production",
+    "dev:remote": "webpack serve --config webpack.remote.cjs --mode development",
+    "dev:host": "webpack serve --config webpack.host.cjs --mode development"
+  },
+  "devDependencies": {
+    "webpack": "^5.97.0",
+    "webpack-cli": "^6.0.1",
+    "webpack-dev-server": "^5.2.0",
+    "html-webpack-plugin": "^5.6.3"
+  }
+}
