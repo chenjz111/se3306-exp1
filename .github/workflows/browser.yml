@@ -19,8 +19,9 @@ jobs:
           npm run api --prefix se3306-exp2 > /tmp/api.log 2>&1 &
           npm run preview --prefix se3306-exp2 -- --host 127.0.0.1 --port 4172 > /tmp/react.log 2>&1 &
           npm start --prefix se3306-exp3 -- --hostname 127.0.0.1 --port 3100 > /tmp/next.log 2>&1 &
-          for port in 3000 4172 3100; do
-            for i in {1..45}; do curl -fsS "http://127.0.0.1:$port/" >/dev/null && break; sleep 1; done
+          for url in http://127.0.0.1:3000/posts http://127.0.0.1:4172/ http://127.0.0.1:3100/; do
+            for i in {1..45}; do curl -fsS "$url" >/dev/null && break; sleep 1; done
+            curl -fsS "$url" >/dev/null
           done
           mkdir -p evidence
           node --input-type=module <<'JS'
@@ -85,6 +86,8 @@ jobs:
             await p.getByRole('button',{name:'已点赞',exact:true}).waitFor();
             await p.screenshot({path:'evidence/exp3-detail.png',fullPage:true});
             await p.getByRole('link',{name:'编辑'}).click();
+            await p.getByRole('heading',{name:'编辑文章'}).waitFor();
+            await p.screenshot({path:'evidence/exp3-edit.png',fullPage:true});
             await p.getByLabel('标题',{exact:true}).fill('CI Next 编辑验证');
             await p.getByRole('button',{name:'保存文章'}).click();
             await p.locator('article').getByRole('link',{name:'CI Next 编辑验证'}).click();
