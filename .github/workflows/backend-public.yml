@@ -1,0 +1,70 @@
+name: Public backend cold-start acceptance
+on:
+  push:
+    branches: [release/public-acceptance]
+    paths: ['.github/workflows/backend-public.yml']
+  workflow_dispatch:
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [exp3, exp6-debug]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install playwright && npx playwright install --with-deps chromium
+      - name: Verify cold-start recovery and public functionality
+        env:
+          SITE: ${{ matrix.site }}
+        run: |
+          mkdir -p evidence
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          import {writeFileSync} from 'node:fs';
+          const site=process.env.SITE,url='https://se3306-cjz-'+site+'.onrender.com';
+          const b=await chromium.launch(),p=await b.newPage({viewport:{width:1200,height:900}});
+          p.setDefaultTimeout(90000);
+          const attempts=[];
+          try{
+            const health=site==='exp3'?'/api/posts':'/health';
+            const deadline=Date.now()+180000;
+            let ready=false;
+            do {
+              try {
+                const r=await p.request.get(url+health,{timeout:20000});
+                attempts.push({status:r.status(),time:new Date().toISOString()});
+                if(r.ok()){const data=await r.json();if(site==='exp3'?Array.isArray(data):data.ok===true){ready=true;break}}
+              }catch(e){attempts.push({error:String(e),time:new Date().toISOString()})}
+              await new Promise(resolve=>setTimeout(resolve,5000));
+            }while(Date.now()<deadline);
+            console.log('COLD START ATTEMPTS '+JSON.stringify(attempts));
+            assert.ok(ready,'health check never became ready');
+            const r=await p.goto(url+(site==='exp3'?'/':'/user/42'),{waitUntil:'domcontentloaded',timeout:120000});
+            assert.ok(r?.ok(),'HTTP '+r?.status());
+            if(site==='exp3'){
+              await p.locator('article').first().waitFor();
+              await p.getByRole('link',{name:'关于'}).click();
+              await p.getByRole('heading',{name:'关于'}).waitFor();
+            }else{
+              await p.getByRole('button',{name:'登录并返回'}).waitFor();
+              assert.equal((await p.request.get(url+'/api/user/42')).status(),401);
+              await p.getByRole('button',{name:'登录并返回'}).click();
+              await p.getByText('姓名：李雷').waitFor();
+              await p.getByRole('button',{name:'看粉丝列表'}).click();
+              await p.getByText('粉丝列表（5000 人）').waitFor();
+              const rows=await p.locator('.row').count();assert.ok(rows>0&&rows<=16);
+            }
+            await p.screenshot({path:'evidence/'+site+'.png',fullPage:true});
+            console.log('PUBLIC BACKEND PASS '+site);
+          }catch(e){await p.screenshot({path:'evidence/failure.png'}).catch(()=>{});throw e}finally{writeFileSync('evidence/health-attempts.json',JSON.stringify(attempts,null,2));await b.close()}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-${{ matrix.site }}
+          path: evidence/
