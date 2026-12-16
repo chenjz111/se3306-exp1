@@ -93,18 +93,21 @@ jobs:
             await p.getByRole('button',{name:'保存文章'}).click();
             await p.locator('article').getByRole('link',{name:'CI Next 编辑验证'}).click();
             await p.getByRole('heading',{name:'CI Next 编辑验证'}).waitFor();
-            await p.reload();
-            await p.getByRole('heading',{name:'CI Next 编辑验证'}).waitFor();
-            await p.getByRole('button',{name:'删除',exact:true}).click();
+            await p.waitForURL('**/posts/post-*');
+            const detailURL=p.url();
+            await p.goto(detailURL,{waitUntil:'networkidle'});
+            await p.locator('article').getByRole('heading',{name:'CI Next 编辑验证',exact:true}).waitFor();
+            await p.locator('article').getByRole('button',{name:'删除',exact:true}).click();
             await p.getByRole('heading',{name:'文章列表'}).waitFor();
-            assert.equal(await p.locator('article').getByRole('link',{name:'CI Next 编辑验证'}).count(),0);
+            await p.waitForURL('http://127.0.0.1:3100/');
+            await p.locator('article').getByRole('link',{name:'CI Next 编辑验证'}).waitFor({state:'detached'});
             const rows=await (await fetch('http://127.0.0.1:3100/api/posts')).json();
             assert.equal(rows.length,6);
             await p.screenshot({path:'evidence/exp3-home.png',fullPage:true});
             await p.goto('http://127.0.0.1:3100/posts/not-exist');
             await p.getByText('404 · 文章或页面不存在').waitFor();
             console.log('EXP3 PASS about, validation, Server Action create/edit/delete, persistence, API consistency, like, 404');
-          }finally{await b.close()}
+          }catch(e){console.log('FAILURE URL',p.url());console.log((await p.locator('body').innerText()).slice(0,3000));await p.screenshot({path:'evidence/failure.png',fullPage:true}).catch(()=>{});throw e;}finally{await b.close()}
           JS
       - uses: actions/upload-artifact@v4
         if: always()
