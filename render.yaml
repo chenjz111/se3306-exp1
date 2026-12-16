@@ -1,9 +1,7 @@
 services:
   - type: web
-    name: se3306-exp1-chenjz111
+    name: se3306-exp1-ssr
     runtime: node
-    plan: free
-    branch: main
-    buildCommand: npm run build
-    startCommand: npm start
+    buildCommand: npm install --prefix lab1-ssr
+    startCommand: node lab1-ssr/server.js
     healthCheckPath: /health

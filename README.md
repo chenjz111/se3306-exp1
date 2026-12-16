@@ -1,30 +1,16 @@
-# SE3306 实验一：CSR / SSR / SSG 对比
+# SE3306 实验一：CSR / SSR / SSG 渲染对比
 
-本项目采用同一组广州城市漫游 JSON 数据，实现三种真实的 Web 渲染技术。
+使用同一组十篇文章及统一布局。Node 20+。
 
-- CSR：浏览器 JavaScript 从 JSON 请求数据并动态生成卡片。
-- SSR：Node.js 每次响应请求时生成带数据的 HTML。
-- SSG：执行构建脚本时预生成 HTML。
+| 模式 | 运行命令（在对应子目录） | 验证 |
+|---|---|---|
+| CSR | npm install；npm run dev | 源码为空 app，脚本执行后显示十篇文章 |
+| SSR | npm install；npm start | 请求时拼接十篇正文，刷新时间变化 |
+| SSG | npm run build；npm run preview | 构建期写入十篇正文，访问时间固定 |
 
-## 本地运行
+根目录 npm test 验证渲染数据与构建脚本。生产模式下通过 Lighthouse 实测 HTML 字节、FCP、LCP，保留原始报告。尚无实际浏览器测量，不填造假数字。CSR/SSG 部署 dist；SSR 必须 Node 托管。
 
-需要 Node.js 18.18+，不需要安装依赖。
+## 思考题
+SPA 原始 HTML 通常不含正文，需要执行 JS，爬虫有额外成本。SSR 请求时生成，SSG 构建时生成。早期服务端模板整页刷新，SPA 将交互移至浏览器，SSR 与水合兼顾首屏和交互，SSG 预生成稳定内容，ISR 用按需再生成平衡新鲜度。CSR 使用 Vite，SSR 使用 Express，SSG 使用静态预览 HTTP 服务。实时行情适合 CSR 配合推送，SSR 可承担首屏；ISR 不适合逐笔更新。框架 SSR 的水合恢复事件与状态，纯静态阅读无需水合。SSG 适用文档等稳定页面。
 
-```bash
-npm run build
-npm start
-```
-
-访问 `http://localhost:3000/`，以及 `/csr/`、`/ssr/`、`/ssg/`。
-
-运行测试：`npm test`。
-
-## 检查渲染差异
-
-访问三种页面并使用 Ctrl+U 查看源码：CSR 源码中没有四张 `data-testid="place-card"` 卡片，SSR 和 SSG 则有。禁用 JavaScript 后，CSR 不显示卡片，SSR、SSG 仍可显示。SSR 时间戳每次请求更新；SSG 时间戳只有重新构建才更新。
-
-## Render 部署
-
-在 Render 中创建 Web Service，选择本仓库的 main 分支，选 Node runtime，Build Command 设置为 `npm run build`，Start Command 设置为 `npm start`，Health Check Path 为 `/health`，可选择 Free 实例（按 Render 的当前可用政策）。仓库也包含 `render.yaml` Blueprint 配置。
-
-请在教师的实验一提交表中填写 GitHub 仓库 URL 和实际部署成功的 Render 站点 URL。
+本分支为 AI 辅助参考实现，尚待本人运行、截图及公网验收。

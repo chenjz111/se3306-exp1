@@ -1,17 +1,1 @@
-{
-  "name": "se3306-exp1",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "description": "SE3306 实验一：CSR、SSR 与 SSG 渲染模式比较",
-  "scripts": {
-    "build": "node scripts/build.mjs",
-    "start": "node server.mjs",
-    "dev": "node --watch server.mjs",
-    "test": "npm run build && node --test tests/*.test.mjs"
-  },
-  "engines": {
-    "node": ">=18.18.0"
-  },
-  "license": "MIT"
-}
+{"name":"se3306-exp1","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.mjs"}}
