@@ -1,1 +1,0 @@
-import posts from '../posts.json';import {renderContent} from '../render.mjs';import '../style.css';document.getElementById('app').innerHTML=renderContent(posts,'CSR · 客户端渲染',new Date().toISOString());

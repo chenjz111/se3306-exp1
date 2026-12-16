@@ -1,0 +1,85 @@
+name: Public deployment smoke checks
+on:
+  push:
+    branches: [release/public-acceptance]
+  workflow_dispatch:
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [csr,ssr,ssg,exp2,exp3,exp4,exp5,exp6,exp6-debug]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install playwright && npx playwright install --with-deps chromium
+      - name: Check public site
+        env:
+          SITE: ${{ matrix.site }}
+        run: |
+          mkdir -p evidence
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          import {writeFileSync} from 'node:fs';
+          const site=process.env.SITE,url='https://se3306-cjz-'+site+'.onrender.com';
+          const b=await chromium.launch(),p=await b.newPage({viewport:{width:1200,height:900}});
+          p.setDefaultTimeout(90000);
+          try{
+            const path=site==='exp6-debug'?'/user/42':'/';
+            const r=await p.goto(url+path,{waitUntil:'domcontentloaded',timeout:120000});
+            assert.ok(r?.ok(), 'HTTP '+r?.status());
+            if(['csr','ssr','ssg'].includes(site)){
+              await p.locator('[data-post-id]').first().waitFor();
+              assert.equal(await p.locator('[data-post-id]').count(),10);
+              const html=await r.text();
+              assert.equal(html.includes('data-post-id='),site!=='csr');
+              if(site==='ssr'){const h=await p.request.get(url+'/health');assert.equal(h.status(),200);}
+            }else if(site==='exp2'){
+              await p.getByRole('button',{name:'Query',exact:true}).click();
+              await p.getByRole('button',{name:/^赞 \d+$/}).first().waitFor();
+              const api=await p.request.get('https://se3306-cjz-exp2-api.onrender.com/posts',{timeout:120000});
+              assert.ok(api.ok());assert.ok((await api.json()).length>0);
+            }else if(site==='exp3'){
+              await p.locator('article').first().waitFor();
+              const api=await p.request.get(url+'/api/posts',{timeout:120000});
+              assert.ok(api.ok());assert.ok(Array.isArray(await api.json()));
+              await p.getByRole('link',{name:'关于'}).click();
+              await p.getByRole('heading',{name:'关于'}).waitFor();
+            }else if(site==='exp4'){
+              await p.getByText(/请求成功 · \d+ 篇/).waitFor();
+              await p.getByPlaceholder('搜索文章标题').fill('理解渲染');
+              assert.equal(await p.locator('article').count(),1);
+            }else if(site==='exp5'){
+              await p.getByRole('button',{name:'加载更多'}).waitFor();
+              assert.equal(await p.locator('[data-test="item"]').count(),3);
+              await p.getByRole('button',{name:'加载更多'}).click();
+              assert.equal(await p.locator('[data-test="item"]').count(),6);
+            }else if(site==='exp6'){
+              await p.getByRole('button',{name:'加载远程模块'}).click();
+              await p.getByText('远程模块加载成功').waitFor();
+              await p.getByRole('button',{name:'学习记录 0'}).click();
+              await p.getByRole('button',{name:'学习记录 1'}).waitFor();
+              const remote=await p.request.get('https://se3306-cjz-exp6-remote.onrender.com/remoteEntry.js');
+              assert.ok(remote.ok());assert.ok((await remote.text()).includes('se3306_remote'));
+            }else if(site==='exp6-debug'){
+              await p.getByRole('button',{name:'登录并返回'}).waitFor();
+              const unauthorized=await p.request.get(url+'/api/user/42');assert.equal(unauthorized.status(),401);
+              await p.getByRole('button',{name:'登录并返回'}).click();
+              await p.getByText('姓名：李雷').waitFor();
+              await p.getByRole('button',{name:'看粉丝列表'}).click();
+              await p.getByText('粉丝列表（5000 人）').waitFor();
+              assert.ok(await p.locator('.row').count()<=16);
+            }
+            await p.screenshot({path:'evidence/'+site+'.png',fullPage:true});
+            writeFileSync('evidence/result.json',JSON.stringify({site,url,status:'pass',time:new Date().toISOString()},null,2));console.log('PUBLIC PASS '+site+' '+url);
+          }catch(e){await p.screenshot({path:'evidence/failure.png',fullPage:true}).catch(()=>{});writeFileSync('evidence/result.json',JSON.stringify({site,url,status:'fail',error:String(e),time:new Date().toISOString()},null,2));throw e;}finally{await b.close()}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-${{ matrix.site }}
+          path: evidence/
