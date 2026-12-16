@@ -1,0 +1,23 @@
+name: Verify rendering modes
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: npm install --prefix lab1-csr
+      - run: npm run build --prefix lab1-csr
+      - run: npm install --prefix lab1-ssr
+      - name: Verify SSR HTTP
+        run: |
+          PORT=3000 node lab1-ssr/server.js &
+          for i in {1..20}; do curl -fsS http://localhost:3000/health && break; sleep 1; done
+          curl -fsS http://localhost:3000/ > /tmp/ssr.html
+          test "$(grep -o 'data-post-id=' /tmp/ssr.html | wc -l)" = 10
+          curl -fsS http://localhost:3000/ > /tmp/ssr2.html
+          ! cmp -s /tmp/ssr.html /tmp/ssr2.html
+      - run: npm run build --prefix lab1-ssg
