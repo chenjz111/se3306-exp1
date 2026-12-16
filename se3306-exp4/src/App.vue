@@ -1,0 +1,1 @@
+<script setup lang="ts">import {provide,ref} from 'vue';const site=ref('学习博客 / VUE3');provide('site',site);</script><template><header><h1>{{site}}</h1><nav><RouterLink to="/">首页</RouterLink><RouterLink to="/new">写文章</RouterLink></nav></header><main><RouterView/></main><footer>SE3306 · 实验四</footer></template>

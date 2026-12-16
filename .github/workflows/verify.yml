@@ -1,0 +1,30 @@
+name: Validate labs 4 and 5
+on: [push, workflow_dispatch]
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        lab: [se3306-exp4, se3306-exp5]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ matrix.lab }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - if: matrix.lab == 'se3306-exp5'
+        run: npm test && npm run typecheck && npm run coverage
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.lab }}-build
+          path: ${{ matrix.lab }}/dist
+      - if: matrix.lab == 'se3306-exp5'
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp5-coverage
+          path: se3306-exp5/coverage

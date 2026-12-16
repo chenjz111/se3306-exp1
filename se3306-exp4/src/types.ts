@@ -1,0 +1,1 @@
+export type Comment={id:string;name:string;text:string};export type Post={id:number;title:string;category:string;summary:string;content:string;publishedAt:string;likes:number;views:number;comments:Comment[]};
