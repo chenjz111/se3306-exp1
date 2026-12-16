@@ -3,8 +3,8 @@
 
 | 实验 | 源码分支/目录 | 部署地址 | 验收情况 |
 |---|---|---|---|
-| 1 CSR/SSR/SSG | [实验一](https://github.com/chenjz111/se3306-exp1/tree/rebuild/exp1-course-aligned) | [CSR](https://se3306-cjz-csr.onrender.com), [SSR](https://se3306-cjz-ssr.onrender.com), [SSG](https://se3306-cjz-ssg.onrender.com) | CSR、SSG 公网通过；SSR Render 构建成功，公网 HTTP 503，实例部署中 |
-| 2 React | [实验二](https://github.com/chenjz111/se3306-exp1/tree/validation/labs-2-3/se3306-exp2) | [React](https://se3306-cjz-exp2.onrender.com), [API](https://se3306-cjz-exp2-api.onrender.com/posts) | 本地生产浏览器测试通过；公网前端 live，Query 等待后端超时 |
+| 1 CSR/SSR/SSG | [实验一](https://github.com/chenjz111/se3306-exp1/tree/rebuild/exp1-course-aligned) | [CSR](https://se3306-cjz-csr.onrender.com), [SSR](https://se3306-cjz-ssr.onrender.com), [SSG](https://se3306-cjz-ssg.onrender.com) | CSR、SSR、SSG 均通过公网浏览器复验 |
+| 2 React | [实验二](https://github.com/chenjz111/se3306-exp1/tree/validation/labs-2-3/se3306-exp2) | [React](https://se3306-cjz-exp2.onrender.com), [API](https://se3306-cjz-exp2-api.onrender.com/posts) | 本地生产浏览器及公网 Query 联调复验通过 |
 | 3 Next.js | [实验三](https://github.com/chenjz111/se3306-exp1/tree/validation/labs-2-3/se3306-exp3) | [Next.js](https://se3306-cjz-exp3.onrender.com) | 发布、编辑、删除、刷新与 API 一致性通过；Render 构建成功，公网 HTTP 503 |
 | 4 Vue3 | [实验四](https://github.com/chenjz111/se3306-exp1/tree/validation/labs-4-5/se3306-exp4) | [Vue3](https://se3306-cjz-exp4.onrender.com) | 生产构建、核心交互及公网 smoke 通过 |
 | 5 Vitest | [实验五](https://github.com/chenjz111/se3306-exp1/tree/validation/labs-4-5/se3306-exp5) | [Vitest](https://se3306-cjz-exp5.onrender.com) | 9/9 测试、类型检查、覆盖率、构建、浏览器及公网 smoke 通过 |
@@ -19,7 +19,7 @@
 ## 实验二、三
 - [构建及类型检查](https://github.com/chenjz111/se3306-exp1/actions/runs/49833374244)
 - [完整交互复验成功](https://github.com/chenjz111/se3306-exp1/actions/runs/49833374398)
-- 实验二通过井字棋、状态回退、基础状态操作、筛选、Hook/Zustand CRUD 持久化、Query mutation。
+- 实验二通过井字棋、状态回退、基础状态操作、筛选、Hook/Zustand CRUD 持久化、Query mutation。API Render live，公网联调复验通过。
 - 实验三使用受控表单及 Server Action 统一缓存失效与重定向；通过发布、编辑、删除、刷新、API 一致性、点赞、404。教学文件持久化为单实例本地文件，免费云主机重启或重新部署不保证保留；非生产级身份鉴权。不要存储私人数据。
 
 ## 实验四、五
@@ -49,3 +49,12 @@
 ## 公网状态
 [第一次公网 smoke](https://github.com/chenjz111/se3306-exp1/actions/runs/49833966659)：五项通过（CSR、SSG、Vue3、Vitest、Host/Remote）；四项未通过（SSR、Next.js、debug HTTP 503，React Query 超时）。Render 共创建十二个新服务：八个静态服务 live，四个免费 Node 服务 update_in_progress。Node 服务均有构建成功日志，React API 已输出监听 10000 的日志，但未通过公网健康验收。不能归因为确定的配额问题；需进一步核查实例启动及健康检查。
 未选择付费 Web Service 套餐，不修改旧 main 或其他项目；未创建实验二至六独立仓库。最终提交须在确认所有地址可访问后进行，不能将此表直接当成已经全量验收的最终提交表。
+
+
+## 更新记录：第二轮公网复验
+- SSR 初次部署端口扫描超时；调整端口配置、绑定日志并保存 Render PORT=10000，最新源码提交 [3240726](https://github.com/chenjz111/se3306-exp1/commit/324072653e0d0c5659fa4112dda6f9d76bc35a30)，Render 已 live，公网复验通过。
+- 实验二 API 已 live，运行日志持续显示 GET /posts 200，React Query 公网复验通过。
+- [同一公网验收运行的最新复验](https://github.com/chenjz111/se3306-exp1/actions/runs/49833966659)：7/9 通过，未通过仅实验三和实验六调试服务；初次部署未完成时返回 503。已为两服务明确配置 PORT=10000 与 CI 使用的 Node 22.23.5 并申请重新部署。当前新的部署仍排队，不能标记上线。
+- 现有 12 个新服务中，10 个处于 live（含八个静态服务及 SSR、实验二 API），两个 Web Service 待重新部署。未选择付费实例，原 main 和原有服务不变。
+- 另增加 [公开性能站点专项验收](https://github.com/chenjz111/se3306-exp1/tree/release/public-acceptance)，检查 slow/fast 页面、图像实际加载与分页功能；结果尚待确认。
+- 当前 GitHub 连接仍无创建新仓库接口；独立仓库发布未实际完成。实验一重建源码在独立分支，原 main 保留。所有测试证据只覆盖实际执行的断言，课程要求的学生本人手写、截图及手动调试需要真实完成。
