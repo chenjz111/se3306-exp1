@@ -1,4 +1,4 @@
-name: Public deployment smoke checks
+name: Final public deployment acceptance
 on:
   push:
     branches: [release/public-acceptance]
@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        site: [csr,ssr,ssg,exp2,exp3,exp4,exp5,exp6,exp6-debug]
+        site: [csr,ssr,ssg,exp2,exp3,exp4,exp5,exp6,exp6-debug,exp6-performance]
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -29,6 +29,9 @@ jobs:
           const b=await chromium.launch(),p=await b.newPage({viewport:{width:1200,height:900}});
           p.setDefaultTimeout(90000);
           try{
+            async function ready(target){const deadline=Date.now()+180000;do{try{const res=await p.request.get(target,{timeout:20000});if(res.ok())return res}catch{}await new Promise(r=>setTimeout(r,5000))}while(Date.now()<deadline);throw Error('Service not ready '+target)}
+            await ready(url+(site==='exp3'?'/api/posts':site==='ssr'||site==='exp6-debug'?'/health':'/'));
+            if(site==='exp2')await ready('https://se3306-cjz-exp2-api.onrender.com/posts');
             const path=site==='exp6-debug'?'/user/42':'/';
             const r=await p.goto(url+path,{waitUntil:'domcontentloaded',timeout:120000});
             assert.ok(r?.ok(), 'HTTP '+r?.status());
@@ -43,10 +46,22 @@ jobs:
               await p.getByRole('button',{name:/^赞 \d+$/}).first().waitFor();
               const api=await p.request.get('https://se3306-cjz-exp2-api.onrender.com/posts',{timeout:120000});
               assert.ok(api.ok());assert.ok((await api.json()).length>0);
+              await p.getByLabel('数据来源').selectOption('mock');
+              await p.getByRole('button',{name:'模拟下一次写入失败'}).waitFor();
+              await p.getByRole('button',{name:/^赞 \d+$/}).first().waitFor();
+              await p.getByRole('button',{name:'模拟下一次写入失败'}).click();
+              await p.getByLabel('标题',{exact:true}).fill('公网回滚验证');
+              await p.getByLabel('正文',{exact:true}).fill('仅本地mock，不写共享服务');
+              await p.getByRole('button',{name:'发布远程文章'}).click();
+              await p.getByRole('alert').waitFor();
+              await p.locator('article').filter({hasText:'公网回滚验证'}).waitFor({state:'detached'});
             }else if(site==='exp3'){
               await p.locator('article').first().waitFor();
               const api=await p.request.get(url+'/api/posts',{timeout:120000});
-              assert.ok(api.ok());assert.ok(Array.isArray(await api.json()));
+              assert.ok(api.ok());const posts=await api.json();assert.ok(Array.isArray(posts)&&posts.length>0);
+              await p.goto(url+'/posts/'+encodeURIComponent(posts[0].slug),{waitUntil:'domcontentloaded'});
+              await p.getByTestId('comments-loaded').waitFor();
+              await p.locator('article h1').waitFor();
               await p.getByRole('link',{name:'关于'}).click();
               await p.getByRole('heading',{name:'关于'}).waitFor();
             }else if(site==='exp4'){
@@ -72,7 +87,15 @@ jobs:
               await p.getByText('姓名：李雷').waitFor();
               await p.getByRole('button',{name:'看粉丝列表'}).click();
               await p.getByText('粉丝列表（5000 人）').waitFor();
-              assert.ok(await p.locator('.row').count()<=16);
+              assert.ok(await p.locator('.row').count()>0&&await p.locator('.row').count()<=16);
+            }else if(site==='exp6-performance'){
+              for(const mode of ['slow','fast']){
+                await p.goto(url+'/'+mode+'.html',{waitUntil:'networkidle'});
+                await p.locator('li').first().waitFor();
+                assert.equal(await p.locator('li').count(),mode==='slow'?2000:30);
+                assert.ok(await p.locator('img.hero').evaluate(x=>x.complete&&x.naturalWidth>0));
+                if(mode==='fast'){await p.getByRole('button',{name:'加载更多'}).click();assert.equal(await p.locator('li').count(),60);}
+              }
             }
             await p.screenshot({path:'evidence/'+site+'.png',fullPage:true});
             writeFileSync('evidence/result.json',JSON.stringify({site,url,status:'pass',time:new Date().toISOString()},null,2));console.log('PUBLIC PASS '+site+' '+url);
