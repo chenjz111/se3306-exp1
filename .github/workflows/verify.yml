@@ -1,0 +1,35 @@
+name: Validate labs 2 and 3
+on: [push, workflow_dispatch]
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        lab: [se3306-exp2, se3306-exp3]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ matrix.lab }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build
+      - if: matrix.lab == 'se3306-exp3'
+        run: npm run typecheck
+      - if: matrix.lab == 'se3306-exp3'
+        name: Verify Next.js production server
+        run: |
+          npm start -- --hostname 127.0.0.1 --port 3100 > /tmp/next.log 2>&1 &
+          for i in {1..45}; do curl -fsS http://127.0.0.1:3100/ >/tmp/home.html && break; sleep 1; done
+          grep -q '前端组件化设计' /tmp/home.html
+          curl -fsS http://127.0.0.1:3100/api/posts > /tmp/posts.json
+          node -e "if(JSON.parse(require('fs').readFileSync('/tmp/posts.json')).length!==6)process.exit(1)"
+          curl -fsS http://127.0.0.1:3100/posts/post-1 | grep -q '前端组件化设计'
+      - if: matrix.lab == 'se3306-exp2'
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp2-dist
+          path: se3306-exp2/dist

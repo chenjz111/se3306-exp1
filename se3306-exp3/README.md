@@ -1,0 +1,2 @@
+# se3306-exp3
+AI-assisted reference project for isolated validation, not official individual submission. Node 22; npm install; npm run build; run dev or start for verification. Full-stack data is for isolated teaching; do not expose unauthenticated writes as a production service.
