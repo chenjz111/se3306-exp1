@@ -1,0 +1,58 @@
+name: Lab 6 Lighthouse comparison
+on:
+  push:
+    branches: [validation/lab6-performance]
+  workflow_dispatch:
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install && npm run build
+      - run: npm install --no-save lighthouse chrome-launcher playwright && npx playwright install --with-deps chromium
+      - name: Measure slow and fast
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 >/tmp/preview.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          mkdir -p evidence
+          node --input-type=module <<'JS'
+          import lighthouse from 'lighthouse';
+          import * as chromeLauncher from 'chrome-launcher';
+          import {chromium} from 'playwright';
+          import {writeFileSync,statSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          const results=[];
+          const b=await chromium.launch();
+          for(const mode of ['slow','fast']){
+            const url='http://127.0.0.1:4173/'+mode+'.html';
+            const p=await b.newPage({viewport:{width:390,height:844}});
+            await p.goto(url,{waitUntil:'networkidle'});await p.locator('li').first().waitFor();
+            const rows=await p.locator('li').count();assert.equal(rows,mode==='slow'?2000:30);
+            await p.screenshot({path:'evidence/'+mode+'.png'});await p.close();
+            const bytes=statSync('public/hero-'+(mode==='slow'?'large':'small')+'.jpg').size;
+            for(let run=1;run<=(mode==='slow'?3:1);run++){
+              const chrome=await chromeLauncher.launch({chromePath:chromium.executablePath(),chromeFlags:['--headless','--no-sandbox','--disable-dev-shm-usage']});
+              try{
+                const result=await lighthouse(url,{port:chrome.port,output:['json','html'],onlyCategories:['performance'],logLevel:'error'});
+                const lhr=result.lhr;
+                const rec={mode,run,performance:Math.round(lhr.categories.performance.score*100),lcpMs:lhr.audits['largest-contentful-paint'].numericValue,tbtMs:lhr.audits['total-blocking-time'].numericValue,rows,bytes};
+                results.push(rec);
+                writeFileSync('evidence/'+mode+'-'+run+'.json',result.report[0]);
+                writeFileSync('evidence/'+mode+'-'+run+'.html',result.report[1]);
+              }finally{await chrome.kill()}
+            }
+          }
+          await b.close();
+          const median=results.filter(x=>x.mode==='slow').sort((a,b)=>a.performance-b.performance||a.lcpMs-b.lcpMs)[1];
+          const summary={environment:'GitHub Actions Ubuntu; Lighthouse default mobile simulation; local production preview; generated images',slowMedian:median,fast:results.find(x=>x.mode==='fast'),runs:results};
+          writeFileSync('evidence/summary.json',JSON.stringify(summary,null,2));console.log('LIGHTHOUSE SUMMARY '+JSON.stringify(summary));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab6-lighthouse
+          path: evidence/

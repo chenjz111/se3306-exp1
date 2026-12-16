@@ -1,1 +1,0 @@
-export function mount(el){const title=document.createElement('h2');title.textContent='远程学习计数器';const btn=document.createElement('button');let n=0;btn.textContent='学习记录 '+n;const click=()=>{btn.textContent='学习记录 '+(++n)};btn.addEventListener('click',click);el.replaceChildren(title,btn);return()=>{btn.removeEventListener('click',click);el.replaceChildren()}}
