@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/build-independent.mjs",
     "preview": "vite preview",
     "api": "json-server db.json --port 3000 --delay 500"
   },
