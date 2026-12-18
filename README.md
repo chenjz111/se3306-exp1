@@ -12,4 +12,10 @@ Node 22；根目录 npm test。实测数据与说明见 [实验报告](实验报
 
 课程新版的 Render 三个站点来自 rebuild/exp1-course-aligned。根目录旧版启动脚本、Dockerfile、旧资源和测试保留，以兼容已存在的旧 Render 服务；旧版并非本次提交推荐演示。
 
-AI 辅助参考，课程要求学生本人实测截图、操作记录与思考题须如实完成。旧版保存在备份分支 backup/exp1-legacy-main。
+旧版保存在备份分支 backup/exp1-legacy-main。
+
+## 最终验收与材料
+
+三种模式均通过实际浏览器验收。生产预览各测三次，本次 FCP/LCP 中位数 CSR 52/52ms、SSR 100/100ms、SSG 48/48ms；受控环境及原始记录见实验报告。
+
+[实验报告](实验报告-实测记录.md) · [AI 使用声明](AI%20使用声明.md)
